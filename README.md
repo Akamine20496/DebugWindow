@@ -1,6 +1,5 @@
 # DebugWindow
-
-- A simple debugging tool for users or modders. This mod is for v-slice fnf mobile.
+A simple debugging tool for users or modders. This mod is for v-slice fnf mobile.
 
 ## What's gets displayed
 - `STATUS` Window shows the FPS, 1% Low FPS, GC MEM, Song (name + position / length), Stage Name, Difficulty, Player (Boyfriend), Girlfriend, and Opponent (Dad).
