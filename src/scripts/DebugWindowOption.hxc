@@ -18,22 +18,35 @@ class DebugWindowOption extends Module
   {
     super.onCreate(event);
 
-    var opts = Save.instance.modOptions;
+    var save:Save = Save.instance;
+    var opts = save.modOptions;
+    var needsFlush:Bool = false;
 
-    if (opts.get("debugWindowMode") == null
-        && opts.get("debugWindowOpacity") == null)
+    if (opts.get("debugWindowMode") == null)
     {
+      opts.set("debugWindowModeName", 'Full');
       opts.set("debugWindowMode", 'full');
+
+      needsFlush = true;
+    }
+
+    if (opts.get("debugWindowOpacity") == null)
+    {
       opts.set("debugWindowOpacity", 0.4);
 
-      Save.instance.flush();
+      needsFlush = true;
     }
+
+    if (needsFlush) save.flush();
   }
 
   public function onStateChangeEnd(event:StateChangeScriptEvent)
   {
     if (Std.isOfType(event.targetState, OptionsState))
     {
+      var save:Save = Save.instance;
+      var opts = save.modOptions;
+
       var debugWindowModule:Null<DebugWindow> = cast ModuleHandler.getModule("DebugWindow");
       var preferencesPage = event.targetState.optionsCodex.pages.get("preferences");
 
@@ -50,32 +63,34 @@ class DebugWindowOption extends Module
           ],
           function(key:String, value:String):Void
           {
-            Save.instance.modOptions.set("debugWindowMode", value);
-            Save.instance.flush();
+            opts.set("debugWindowModeName", key);
+            opts.set("debugWindowMode", value);
+            save.flush();
 
             debugWindowModule.setWindowMode(value);
           },
-          Save.instance.modOptions.get("debugWindowMode"));
+          opts.get("debugWindowModeName")
+        );
 
-          // Opacity Option
-          preferencesPage.createPrefItemNumber(
-            'Window Opacity',
-            "Set the opacity for Debug Window.",
-            function(value:Float):Void {
-              Save.instance.modOptions.set("debugWindowOpacity", value);
-              Save.instance.flush();
+        // Opacity Option
+        preferencesPage.createPrefItemNumber(
+          'Window Opacity',
+          "Set the opacity for Debug Window.",
+          function(value:Float):Void {
+            opts.set("debugWindowOpacity", value);
+            save.flush();
 
-              debugWindowModule.setWindowOpacity(value);
-            },
-            function(value:Float):String {
-              return Std.string(Math.round(value * 100)) + "%";
-            },
-            Save.instance.modOptions.get("debugWindowOpacity"),
-            0.0, // min
-            1.0, // max
-            0.1, // step
-            1 // decimal places
-          );
+            debugWindowModule.setWindowOpacity(value);
+          },
+          function(value:Float):String {
+            return Std.string(Math.round(value * 100)) + "%";
+          },
+          opts.get("debugWindowOpacity"),
+          0.0, // min
+          1.0, // max
+          0.1, // step
+          1 // decimal places
+        );
       }
     }
   }
