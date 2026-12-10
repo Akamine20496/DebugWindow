@@ -97,13 +97,13 @@ class DebugWindow extends Module
       value = value.toLowerCase();
 
       if (!["none", "basic", "full"].contains(value))
-        throw 'Invalid debug window mode: $value';
+        throw 'Invalid DebugWindow mode value: $value';
 
       windowMode = value;
     }
     catch (e:Dynamic)
     {
-      log('[Window Mode Option] ${Std.string(e)}. Setting back to Full.');
+      log('[DebugWindow Mode Option] ${Std.string(e)}. Setting back to Full.');
       windowMode = 'full';
     }
 
@@ -115,13 +115,13 @@ class DebugWindow extends Module
     try
     {
       if (!(value >= 0.0 && value <= 1.0))
-        throw 'Invalid window opacity value: $value';
+        throw 'Invalid DebugWindow opacity value: $value';
 
       windowOpacity = value;
     }
     catch (e:Dynamic)
     {
-      log('[Window Opacity Option] ${Std.string(e)}. Setting back to 40%.');
+      log('[DebugWindow Opacity Option] ${Std.string(e)}. Setting back to 40%.');
       windowOpacity = 0.4;
     }
 
@@ -138,12 +138,33 @@ class DebugWindow extends Module
   {
     try
     {
-      windowMode = cast Save.instance.modOptions.get("debugWindowMode");
-      windowOpacity = cast Save.instance.modOptions.get("debugWindowOpacity");
+      var save:Save = Save.instance;
+      var opts = save.modOptions;
+      var needsFlush:Bool = false;
+
+      if (opts.get("debugWindowMode") == null)
+      {
+        opts.set("debugWindowModeName", 'Full');
+        opts.set("debugWindowMode", 'full');
+
+        needsFlush = true;
+      }
+
+      if (opts.get("debugWindowOpacity") == null)
+      {
+        opts.set("debugWindowOpacity", 0.4);
+
+        needsFlush = true;
+      }
+
+      if (needsFlush) save.flush();
+
+      windowMode = cast opts.get("debugWindowMode");
+      windowOpacity = cast opts.get("debugWindowOpacity");
     }
     catch (_:Dynamic)
     {
-      log('[Window Options] Fallback to default values.');
+      log('[DebugWindow Options] Setting back to default values.');
       windowMode = 'full';
       windowOpacity = 0.4;
     }
@@ -171,8 +192,19 @@ class DebugWindow extends Module
     if (resolvedFontPath != null) {
       // get the font using the path
       var font:Font = FlxG.assets.getFont(resolvedFontPath);
-      // register the font
-      Font.registerFont(font);
+      var isExisting:Bool = false;
+
+      // check the font if already registered
+      for (currentFont in Font.enumerateFonts(false)) {
+        if (currentFont.fontName == font.fontName)
+        {
+          isExisting = true;
+          break;
+        }
+      }
+
+      // register the font if not existing
+      if (!isExisting) Font.registerFont(font);
 
       // return the custom font
       return {

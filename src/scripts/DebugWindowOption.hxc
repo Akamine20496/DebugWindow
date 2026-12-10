@@ -14,32 +14,6 @@ class DebugWindowOption extends Module
     super('DebugWindowOption');
   }
 
-  function onCreate(event:ScriptEvent):Void
-  {
-    super.onCreate(event);
-
-    var save:Save = Save.instance;
-    var opts = save.modOptions;
-    var needsFlush:Bool = false;
-
-    if (opts.get("debugWindowMode") == null)
-    {
-      opts.set("debugWindowModeName", 'Full');
-      opts.set("debugWindowMode", 'full');
-
-      needsFlush = true;
-    }
-
-    if (opts.get("debugWindowOpacity") == null)
-    {
-      opts.set("debugWindowOpacity", 0.4);
-
-      needsFlush = true;
-    }
-
-    if (needsFlush) save.flush();
-  }
-
   public function onStateChangeEnd(event:StateChangeScriptEvent)
   {
     if (Std.isOfType(event.targetState, OptionsState))
