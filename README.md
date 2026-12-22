@@ -2,7 +2,7 @@
 A simple debugging tool for users or modders. This mod is for v-slice fnf mobile.
 
 ## What's gets displayed
-- `STATUS` Window shows the FPS, 1% Low FPS, GC MEM, Song (name + position / length), Stage Name, Difficulty, Player (Boyfriend), Girlfriend, and Opponent (Dad).
+- `STATUS` Window shows the FPS, Frame MS, 1% Low FPS, GC MEM, Task MEM, Song (name + position / length), Stage Name, Difficulty, Player (Boyfriend), Girlfriend, and Opponent (Dad).
 - `LOG HISTORY` Window shows the all the logs. This Module logs the path of the Player and Opponent Voice Lists during `onCountdownStart()`.
 
 ## Customizations

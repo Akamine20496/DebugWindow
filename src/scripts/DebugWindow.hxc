@@ -62,11 +62,11 @@ class DebugWindow extends Module
   var isDefaultLogsDisabled:Bool = false;
 
   // Performance Tracking
-  var initialTimeStamp:Float = 0;
+  var lastTimeStamp:Float = 0;
   var statusRefreshTimer:Float = 0;
   var refreshInterval:Float = 1; // 1s
-  var fpsElapsed:Float = 0;
-  var fpsFrameCount:Int = 0;
+  var frameCount:Int = 0;
+  var totalElapsed:Float = 0;
   var currentFPS:Int = 0;
   var frameMs:Float = 0;
   var gcMem:String = "0MB / 0MB";
@@ -194,13 +194,15 @@ class DebugWindow extends Module
       }
     }
 
-    if (resolvedFontPath != null) {
+    if (resolvedFontPath != null)
+    {
       // get the font using the path
       var font:Font = FlxG.assets.getFont(resolvedFontPath);
       var isExisting:Bool = false;
 
       // check the font if already registered
-      for (currentFont in Font.enumerateFonts(false)) {
+      for (currentFont in Font.enumerateFonts(false))
+      {
         if (currentFont.fontName == font.fontName)
         {
           isExisting = true;
@@ -656,9 +658,9 @@ class DebugWindow extends Module
     }
 
     return perfHeader
-      + 'SONG: ${song}\n'
-      + 'STAGE: ${stageName}\n'
-      + 'DIFFICULTY: ${difficulty}\n'
+      + 'SNG: ${song}\n'
+      + 'STG: ${stageName}\n'
+      + 'DIFF: ${difficulty}\n'
       + 'BF: ${boyfriend}\n'
       + 'GF: ${girlfriend}\n'
       + 'DAD: ${dad}';
@@ -698,14 +700,11 @@ class DebugWindow extends Module
 
     if (!isDefaultLogsDisabled)
     {
-      var playState:PlayState = PlayState.instance;
+      var playState:Null<PlayState> = PlayState.instance;
 
       if (playState != null && playState.currentChart != null)
       {
-        var allVoicePaths:Array<String> =
-          playState.currentChart.buildPlayerVoiceList().concat(playState.currentChart.buildOpponentVoiceList());
-
-        log("[Voice Paths] " + allVoicePaths.join(", "));
+        log('[Voice Paths] ${playState.currentChart.buildVoiceList().join(", ")}');
       }
     }
   }
@@ -721,34 +720,34 @@ class DebugWindow extends Module
     var currentTimeStamp:Float = Timer.stamp();
 
     // initialize first time stamp
-    if (initialTimeStamp <= 0)
+    if (lastTimeStamp <= 0)
     {
-      initialTimeStamp = currentTimeStamp;
+      lastTimeStamp = currentTimeStamp;
       return;
     }
 
     // Calculate actual frame duration in seconds.
-    var elapsed:Float = currentTimeStamp - initialTimeStamp;
-    initialTimeStamp = currentTimeStamp;
+    var elapsed:Float = currentTimeStamp - lastTimeStamp;
+    lastTimeStamp = currentTimeStamp;
 
     // record frame time and remove old one
     frameTimes.push(elapsed);
     if (frameTimes.length > maxSamples) frameTimes.shift();
 
     // Count frames for the FPS estimate.
-    fpsFrameCount++;
-    fpsElapsed += elapsed;
+    frameCount++;
+    totalElapsed += elapsed;
     statusRefreshTimer += elapsed;
 
     if (statusRefreshTimer < refreshInterval) return;
 
     // FPS averaged over the elapsed measurement window.
-    currentFPS = Math.round(fpsFrameCount / fpsElapsed);
-    frameMs = Math.round((fpsElapsed / fpsFrameCount) * 10000) / 10;
+    currentFPS = Math.round(frameCount / totalElapsed);
+    frameMs = Math.round((totalElapsed / frameCount) * 10000) / 10;
     onePercentLowFPS = calculateOnePercentLow();
 
-    fpsFrameCount = 0;
-    fpsElapsed = 0;
+    frameCount = 0;
+    totalElapsed = 0;
 
     // Update the memory report from MemoryUtil class
     gcMem = getGCMemoryLabel();
