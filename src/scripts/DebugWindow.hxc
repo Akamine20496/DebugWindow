@@ -15,7 +15,6 @@ import funkin.modding.module.Module;
 import flixel.FlxG;
 import flixel.util.FlxStringUtil;
 import haxe.Log;
-import haxe.PosInfos;
 import haxe.Timer;
 import openfl.display.Sprite;
 import openfl.display.Shape;
@@ -164,7 +163,7 @@ class DebugWindow extends Module
     // Store the old reference of trace
     var oldTrace = Log.trace;
 
-    Log.trace = function(v:Dynamic, ?infos:PosInfos):Void {
+    Log.trace = function(v:Dynamic, ?infos:haxe.PosInfos):Void {
       try
       {
         if (!isDefaultLogsDisabled)
