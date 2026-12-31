@@ -3,7 +3,7 @@ A simple debugging tool for users or modders. This mod is for v-slice fnf mobile
 
 ## What's gets displayed
 - `STATUS` Window shows the FPS, Frame MS, 1% Low FPS, GC MEM, Task MEM, Song (name + position / length), Stage Name, Difficulty, Player (Boyfriend), Girlfriend, and Opponent (Dad).
-- `LOG HISTORY` Window shows the all the logs. This Module logs the path of the Player and Opponent Voice Lists during `onCountdownStart()`.
+- `LOG HISTORY` Window shows the all the logs. This Module logs the `trace()` calls and Voice Lists of Player and Opponent during `onCountdownStart()`.
 
 ## Customizations
 Choose what window mode (Basic or Full) and change opacity at the Preferences page.
@@ -23,7 +23,7 @@ In your `_polymod_meta.json` file, add `debugwindow` and the `version` under the
     }
   ],
   "dependencies": {
-    "debugwindow": "version (ex. 1.2.1)"
+    "debugwindow": "(ex. 1.2.1)"
   },
   "api_version": "0.8.6",
   "mod_version": "1.0.0",

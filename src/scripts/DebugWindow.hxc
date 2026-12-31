@@ -14,6 +14,8 @@ import funkin.modding.events.UpdateScriptEvent;
 import funkin.modding.module.Module;
 import flixel.FlxG;
 import flixel.util.FlxStringUtil;
+import haxe.Log;
+import haxe.PosInfos;
 import haxe.Timer;
 import openfl.display.Sprite;
 import openfl.display.Shape;
@@ -24,6 +26,11 @@ import StringTools;
 
 class DebugWindow extends Module
 {
+  final DEFAULT_STATUS_CONTENT_LABEL:String = "[Status] Waiting for status update";
+  final DEFAULT_LOG_CONTENT_LABEL:String = "[Log] Waiting for log update";
+
+  static var hooked:Bool = false;
+
   // OpenFL window containers
   var statusWindow:Sprite;
   var logWindow:Sprite;
@@ -43,14 +50,12 @@ class DebugWindow extends Module
   var lastLogHeight:Int = -1;
 
   // Status window and OpenFL children
-  var defaultStatusContent:String = "[Status] Waiting for status update";
   var statusBackground:Shape;
   var statusTitleBar:Shape;
   var statusTitle:TextField;
   var statusText:TextField;
 
   // Log window and OpenFL children
-  var defaultLogContent:String = "[Log] Waiting for log update";
   var logBackground:Shape;
   var logTitleBar:Shape;
   var logTitle:TextField;
@@ -84,14 +89,25 @@ class DebugWindow extends Module
   var windowOpacity:Float;
 
   // resolved font names and embed state
-  var titleFontName:String;
-  var titleFontEmbedded:Bool;
-  var contentFontName:String;
-  var contentFontEmbedded:Bool;
+  var titleFontInfo:{name:String, embedded:Bool} = {
+    name: '_sans',
+    embedded: false
+  };
+  var contentFontInfo:{name:String, embedded:Bool} = {
+    name: '_sans',
+    embedded: false
+  };
 
   public function new()
   {
-    super("DebugWindow");
+    // High priority module
+    super("DebugWindow", 1);
+
+    // Initialize first time stamp
+    lastTimeStamp = Timer.stamp();
+
+    // Override haxe's trace() to display logs to log history
+    hookTrace();
   }
 
   // setter functions for option page section
@@ -139,6 +155,37 @@ class DebugWindow extends Module
   }
 
   // class functions and lifecycle section
+  function hookTrace():Void
+  {
+    if (hooked) return;
+
+    hooked = true;
+
+    // Store the old reference of trace
+    var oldTrace = Log.trace;
+
+    Log.trace = function(v:Dynamic, ?infos:PosInfos):Void {
+      try
+      {
+        if (!isDefaultLogsDisabled)
+        {
+          var prefix:String = infos != null
+            ? '${infos.fileName}:${infos.lineNumber}: '
+            : '';
+
+          log(prefix + Std.string(v));
+        }
+
+        // Forward the message to the default trace output
+        oldTrace(v, infos);
+      }
+      catch (e:Dynamic)
+      {
+        log('[Error] ${Std.string(e)}');
+      }
+    };
+  }
+
   function loadOptionValues():Void
   {
     try
@@ -177,7 +224,7 @@ class DebugWindow extends Module
 
   function loadAndRegisterFont(fontFileName:String, defaultFontName:String = "_sans"):
     {
-      fontName:String,
+      name:String,
       embedded:Bool
     }
   {
@@ -215,14 +262,14 @@ class DebugWindow extends Module
 
       // return the custom font
       return {
-        fontName: font.fontName,
+        name: font.fontName,
         embedded: true
       };
     }
 
     // return the default font
     return {
-      fontName: defaultFontName,
+      name: defaultFontName,
       embedded: false
     };
   }
@@ -385,9 +432,9 @@ class DebugWindow extends Module
     titleBar.alpha = windowOpacity;
     container.addChild(titleBar);
 
-    var titleFormat:TextFormat = new TextFormat(titleFontName, 20, 0xFFFFFF, true);
+    var titleFormat:TextFormat = new TextFormat(titleFontInfo.name, 20, 0xFFFFFF, true);
     var titleField:TextField = new TextField();
-    titleField.embedFonts = titleFontEmbedded;
+    titleField.embedFonts = titleFontInfo.embedded;
     titleField.defaultTextFormat = titleFormat;
     titleField.text = title;
     titleField.x = 8;
@@ -399,9 +446,9 @@ class DebugWindow extends Module
     container.addChild(titleField);
 
     var textColor:Int = isConsole ? 0x00FF00 : 0xFFFFFF;
-    var contentFormat:TextFormat = new TextFormat(contentFontName, isConsole ? 15 : 16, textColor, false);
+    var contentFormat:TextFormat = new TextFormat(contentFontInfo.name, isConsole ? 15 : 16, textColor, false);
     var contentField:TextField = new TextField();
-    contentField.embedFonts = contentFontEmbedded;
+    contentField.embedFonts = contentFontInfo.embedded;
     contentField.defaultTextFormat = contentFormat;
     contentField.text = content;
     contentField.x = 8;
@@ -447,7 +494,7 @@ class DebugWindow extends Module
 
     var statusWidth:Int = Std.int(Math.min(statusWindowWidth, Math.max(120, viewportWidth - 20)));
 
-    var statusPanel:Dynamic = createPanel(x, y, statusWidth, windowHeight, "STATUS", defaultStatusContent, false);
+    var statusPanel:Dynamic = createPanel(x, y, statusWidth, windowHeight, "STATUS", DEFAULT_STATUS_CONTENT_LABEL, false);
     statusWindow = statusPanel.container;
     statusBackground = statusPanel.background;
     statusTitleBar = statusPanel.titleBar;
@@ -457,7 +504,7 @@ class DebugWindow extends Module
     var logY:Float = y + windowHeight + 8;
     var logWidth:Int = Std.int(Math.min(logWindowWidth, Math.max(120, viewportWidth - 20)));
 
-    var logPanel:Dynamic = createPanel(x, logY, logWidth, windowHeight, "LOG HISTORY", defaultLogContent, true);
+    var logPanel:Dynamic = createPanel(x, logY, logWidth, windowHeight, "LOG HISTORY", DEFAULT_LOG_CONTENT_LABEL, true);
     logWindow = logPanel.container;
     logBackground = logPanel.background;
     logTitleBar = logPanel.titleBar;
@@ -591,7 +638,7 @@ class DebugWindow extends Module
         if (logWindow == null || logText == null || logBackground == null) return;
 
         var textContent:String = messages.join("\n");
-        logText.text = (textContent == "") ? defaultLogContent : textContent;
+        logText.text = (textContent == "") ? DEFAULT_LOG_CONTENT_LABEL : textContent;
 
         // Recalculate log position and available height.
         updateLogPosition();
@@ -671,13 +718,8 @@ class DebugWindow extends Module
     super.onCreate(event);
 
     // register fonts from fonts/
-    var titleFontInfo:Dynamic = loadAndRegisterFont("GoogleSansCode-Bold.ttf");
-    titleFontName = titleFontInfo.fontName;
-    titleFontEmbedded = titleFontInfo.embedded;
-
-    var contentFontInfo:Dynamic = loadAndRegisterFont("GoogleSansCode-Medium.ttf");
-    contentFontName = contentFontInfo.fontName;
-    contentFontEmbedded = contentFontInfo.embedded;
+    titleFontInfo = loadAndRegisterFont("GoogleSansCode-Bold.ttf");
+    contentFontInfo = loadAndRegisterFont("GoogleSansCode-Medium.ttf");
 
     // adjust max samples based on target fps * windowSeconds
     maxSamples = Std.int(FlxG.drawFramerate * windowSeconds);
@@ -718,13 +760,6 @@ class DebugWindow extends Module
     if (windowMode == 'none') return;
 
     var currentTimeStamp:Float = Timer.stamp();
-
-    // initialize first time stamp
-    if (lastTimeStamp <= 0)
-    {
-      lastTimeStamp = currentTimeStamp;
-      return;
-    }
 
     // Calculate actual frame duration in seconds.
     var elapsed:Float = currentTimeStamp - lastTimeStamp;

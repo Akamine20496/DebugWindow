@@ -11,7 +11,8 @@ class DebugWindowOption extends Module
 {
   public function new()
   {
-    super('DebugWindowOption');
+    // Second priority after DebugWindow class
+    super('DebugWindowOption', 2);
   }
 
   public function onStateChangeEnd(event:StateChangeScriptEvent)
